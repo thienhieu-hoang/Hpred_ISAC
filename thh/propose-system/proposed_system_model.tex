@@ -1,0 +1,192 @@
+\documentclass[journal]{IEEEtran}
+
+% ============================================================
+% 1. PACKAGES (Per .agent/rules/latex_template.md)
+% ============================================================
+\usepackage{hyperref}
+\hypersetup{colorlinks=true, linkcolor=black, urlcolor=black, citecolor=black}
+
+\usepackage{ifpdf}
+\ifCLASSINFOpdf
+  \usepackage[pdftex]{graphicx}
+  \graphicspath{{../Figures/}{./}}
+  \DeclareGraphicsExtensions{.pdf,.jpeg,.png}
+\else
+  \usepackage[dvips]{graphicx}
+  \DeclareGraphicsExtensions{.pdf}
+\fi
+
+\usepackage{xcolor}
+\usepackage{tabularx, booktabs}
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{mathtools}
+\usepackage{enumitem}
+\usepackage{stfloats}
+\usepackage{cite}
+
+% ============================================================
+% 2. TITLE & DOCUMENT
+% ============================================================
+\begin{document}
+
+\title{Proposed System Models: Monostatic UAV-DFRC and Bistatic BS--UAV 28\,GHz MIMO-OFDM ISAC}
+
+\author{Technical Specification Note --- Unified ISAC Benchmark}
+
+\maketitle
+
+\begin{abstract}
+This note formalizes two unified $28\,\mathrm{GHz}$ (5G-NR FR2) MIMO-OFDM Integrated Sensing and Communications (ISAC) system models for channel prediction and predictive beamforming: (1) a \textbf{Monostatic UAV-DFRC} model where a single airborne Dual-Functional Radar-Communication (DFRC) UAV with collocated transmit/receive Uniform Planar Arrays (UPAs) tracks and serves an extended vehicular user equipment (UE) under full-duplex self-interference (FD-SI) and 6-DoF hovering jitter; and (2) a \textbf{Bistatic BS--UAV} model pairing a terrestrial DFRC base station (Tx) with an aerial UAV sensing receiver (Rx) under ellipsoidal delay-Doppler geometry and clock/frequency asynchronism. Both models partition the environment into shared, radar-only, and communication-only scatterer sets while capturing power-amplifier (PA) non-linearities and target-extent centroid jitter.
+\end{abstract}
+
+% ============================================================
+\section{Architectural Overview \& Parameterization}
+% ============================================================
+The proposed benchmark comprises two complementary ISAC topologies operating in the same $28\,\mathrm{GHz}$ urban vehicular environment:
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Model~1 --- Monostatic UAV-DFRC (Fig.~\ref{fig:monostatic_model}):} A single low-altitude UAV ($z_{\mathrm{uav}} \in [15, 40]\,\mathrm{m}$) carries collocated Tx/Rx UPAs, eliminating inter-node clock synchronization at the cost of FD-SI, SWaP-limited array aperture, and 6-DoF ego-Doppler/pointing jitter.
+    \item \textbf{Model~2 --- Bistatic Terrestrial BS + Aerial UAV (Fig.~\ref{fig:bistatic_model}):} A terrestrial DFRC gNB ($N_t = 64$) illuminates the scene while an aerial UAV acts as a dedicated bistatic sensing receiver, removing UAV FD-SI and enabling bistatic observation of forward specular scatterers at the cost of clock/CFO drift ($\delta\tau, \delta f_{\mathrm{CFO}}$) and a UAV-to-BS feedback link.
+\end{itemize}
+Table~\ref{tab:sys_params} summarizes the baseline physical and numerology parameters.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{proposed_system_model_monostatic.pdf}
+\caption{Model~1: Monostatic $28\,\mathrm{GHz}$ MIMO-OFDM UAV-DFRC system model featuring collocated Tx/Rx belly arrays, FD-SI \& PA non-linearity, 6-DoF hovering jitter ($\delta\mathbf{p}_{\mathrm{uav}}, \delta\boldsymbol{\psi}_{\mathrm{uav}}$) with ego-Doppler ($\Delta\nu_{\mathrm{uav}}$), an extended vehicular UE ($\Delta\theta$), and disjoint scatterer sets ($\mathcal{S}_{\mathrm{shared}}$, $\mathcal{S}_{\mathrm{radar-only}}$, $\mathcal{S}_{\mathrm{comm-only}}$).}
+\label{fig:monostatic_model}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{proposed_system_model_bistatic.pdf}
+\caption{Model~2: Bistatic $28\,\mathrm{GHz}$ MIMO-OFDM ISAC system model pairing a terrestrial DFRC BS (Tx) with an aerial UAV sensing receiver (Rx), featuring ellipsoidal delay $\tau_{\mathrm{bi}} = (r_{\mathrm{BS}} + r_{\mathrm{UAV}})/c$, clock/CFO drift ($\delta\tau, \delta f_{\mathrm{CFO}}$) calibrated via the direct BS$\rightarrow$UAV LoS reference, bistatic specular observability, and predicted CSI feedback.}
+\label{fig:bistatic_model}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\caption{Proposed System Model Parameters}
+\label{tab:sys_params}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\columnwidth}{@{}llX@{}}
+\toprule
+\textbf{Parameter} & \textbf{Value} & \textbf{Role / Comparison} \\
+\midrule
+Model~1 Topology & Monostatic UAV-DFRC & Collocated Tx/Rx UPA ($N_t^{\mathrm{uav}}=16\text{--}32$); zero clock sync, incurs FD-SI. \\
+Model~2 Topology & Bistatic BS Tx + UAV Rx & Decoupled BS ($N_t=64$) \& UAV ($N_r^{\mathrm{uav}}$); no UAV FD-SI, needs CFO/$\delta\tau$ sync. \\
+User Count & $1$ Moving Vehicular UE & Isolates NMSE and pointing error (extensible to $K$-UE ZFBF). \\
+Target Model & Extended Hull + $\Delta\theta$ & Radar centroid vs.\ roof V2X antenna ($1^\circ$--$3^\circ$; bistatic $\Delta\theta_{\mathrm{bi}}$). \\
+Scatterer Sets & $\mathcal{S}_{\mathrm{shared}}, \mathcal{S}_{\mathrm{radar}}, \mathcal{S}_{\mathrm{comm}}$ & Models the ``Seeing vs.\ Believing'' multipath discrepancy. \\
+Carrier $f_c$ & $28\,\mathrm{GHz}$ (mmWave FR2) & Narrow beamwidth exposes channel aging and 6-DoF pointing jitter. \\
+Waveform & MIMO-OFDM ($\mu = 3$) & $100\,\mathrm{MHz}$ BW, $120\,\mathrm{kHz}$ SCS, $125\,\mu\mathrm{s}$ slot latency budget. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ============================================================
+\section{Problem Statement \& Solution Overview}
+% ============================================================
+\subsection{Core Objective: Sub-Millisecond Predictive CSI}
+At $28\,\mathrm{GHz}$, narrow beamwidths and high vehicular/UAV mobility cause rapid channel aging, rendering classical pilot-based CSI feedback obsolete within a single $125\,\mu\mathrm{s}$ slot. Our objective is to \textbf{estimate and predict the future downlink communication channel} $\hat{\mathbf{h}}_C[m, n+1]$ directly from ISAC sensing observations ($\mathbf{Y}_R^{\mathrm{mono}}$ in Model~1 or $\mathbf{Y}_R^{\mathrm{bi}}$ in Model~2) with minimal pilot overhead.
+
+\subsection{Why Naive Radar-to-Channel Mapping Fails}
+Intuitively, one might assume that every radar echo maps directly to a communication path. In practice, four physical bottlenecks break this assumption:
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{``Seeing vs.\ Believing'' ($\mathcal{S}_{\mathrm{radar-only}}$ vs.\ $\mathcal{S}_{\mathrm{comm-only}}$):} High-RCS roadside clutter (guardrails, signs) produces strong ``phantom'' radar echoes that carry zero communication energy to the UE, while smooth specular surfaces (glass, asphalt) bounce valid NLoS communication paths toward the UE without returning monostatic backscatter.
+    \item \textbf{Extended-Target Centroid Jitter ($\Delta\theta$):} Radar tracks the vehicle's metallic hull centroid ($\theta_{R,0}$), whereas communication terminates at the roof-mounted V2X antenna ($\theta_{C,0}$); a $1^\circ$--$3^\circ$ offset causes severe pointing loss on narrow mmWave beams.
+    \item \textbf{UAV 6-DoF Ego-Motion ($\Delta\nu_{\mathrm{uav}}, \delta\theta_{\mathrm{uav}}$):} Airborne wind jitter injects ego-Doppler into \emph{static} clutter (making guardrails appear as moving targets) and compounds beam-pointing jitter.
+    \item \textbf{Hardware \& Sync Impairments:} Monostatic operation suffers FD-SI ($\mathbf{H}_{\mathrm{SI}}$) and PA distortion ($\mathcal{P}_{\mathrm{NL}}$), whereas bistatic operation incurs clock/CFO drift ($\delta\tau, \delta f_{\mathrm{CFO}}$).
+\end{enumerate}
+
+\subsection{From Classical EKF to Physics-Informed Deep Unfolding}
+To predict $\hat{\mathbf{h}}_C[m, n+1]$ under these bottlenecks, we evaluate a progression of estimators:
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Classical EKF (Baseline):} Tracks target kinematics $(\tau, \nu, \theta)$ via linearized state-space updates, but fails when $\mathcal{S}_{\mathrm{comm-only}}$ paths are radar-invisible, when ego-Doppler clutter fools gating, or when $\Delta\theta + \delta\theta_{\mathrm{uav}}$ violates Gaussian linearity.
+    \item \textbf{Advanced Approaches (PK-Unfold \& Deep Baselines):} To overcome EKF's limits while meeting the $125\,\mu\mathrm{s}$ latency budget, our proposed \textbf{Physics-Informed Kinematic Unfolding (PK-Unfold)} embeds exact delay-Doppler coupling priors ($\tau_C = \frac{1}{2}\tau_R$ or $\tau_{\mathrm{bi}}$) into a lightweight unrolled Kalman network paired with cross-modal scatterer gating---learning to reject $\mathcal{S}_{\mathrm{radar-only}}$ clutter, compensate $\Delta\theta$, and infer $\mathcal{S}_{\mathrm{comm-only}}$ dynamics---benchmarked against blind LSTM/Transformer predictors and Genie CSI.
+\end{itemize}
+
+% ============================================================
+\section{DFRC Transmit Signal \& Hardware Non-Idealities}
+% ============================================================
+Over a wideband MIMO-OFDM frame of $M$ subcarriers ($\Delta f = 120\,\mathrm{kHz}$) and $N$ OFDM symbols ($T_{\mathrm{sym}} = T_{\mathrm{sub}} + T_{\mathrm{cp}}$), the active DFRC transmitter (the UAV in Model~1 with $N_t = N_t^{\mathrm{uav}}$, or the terrestrial gNB in Model~2 with $N_t = 64$) transmits the dual-functional baseband vector at subcarrier $m$ and symbol $n$:
+\begin{equation}
+    \mathbf{X}[m, n] = \mathbf{w}_c[m] s_c[m, n] + \sum_{j=1}^{K_r} \mathbf{w}_{r, j}[m] s_{r, j}[m, n] \in \mathbb{C}^{N_t \times 1},
+    \label{eq:tx_signal}
+\end{equation}
+where $s_c[m, n] \sim \mathcal{CN}(0, 1)$ is the downlink communication symbol, $\mathbf{s}_r[m, n] \sim \mathcal{CN}(\mathbf{0}, \mathbf{I}_{K_r})$ are dedicated radar probing streams, and the transmit covariance $\mathbf{R}_X[m] = \mathbf{w}_c[m]\mathbf{w}_c^H[m] + \mathbf{W}_r[m]\mathbf{W}_r^H[m]$ satisfies $\sum_{m=0}^{M-1}\mathrm{Tr}(\mathbf{R}_X[m]) \le P_t$.
+
+At high transmit power ($P_t > 23\,\mathrm{dBm}$), practical RF front-ends introduce nonlinear PA distortion $\mathcal{P}_{\mathrm{NL}}(\mathbf{X}[m,n])$. In Model~1, collocated full-duplex operation additionally introduces residual self-interference $\mathbf{H}_{\mathrm{SI}}[m] \in \mathbb{C}^{N_r \times N_t}$ leaking directly from the UAV Tx array into its Rx array.
+
+% ============================================================
+\section{Model 1: Monostatic UAV-DFRC Channel}
+% ============================================================
+\subsection{Disjoint Scatterer Sets \& Extended Target}
+The physical propagation environment is partitioned into three mutually disjoint scatterer subsets:
+\begin{equation}
+    \mathcal{S} = \mathcal{S}_{\mathrm{shared}} \cup \mathcal{S}_{\mathrm{radar-only}} \cup \mathcal{S}_{\mathrm{comm-only}},
+\end{equation}
+where $\mathcal{S}_{\mathrm{shared}}$ (building facades, metallic structures) contributes to both radar backscatter and forward communication multipath; $\mathcal{S}_{\mathrm{radar-only}}$ (guardrails, traffic signs) produces high-RCS ``phantom'' radar echoes carrying zero energy to the UE; and $\mathcal{S}_{\mathrm{comm-only}}$ (architectural glass, smooth asphalt) reflects forward communication energy via Snell's law toward the UE while returning negligible monostatic backscatter.
+
+The vehicular UE is modeled as an \emph{extended target} whose dominant metallic radar scattering centroid $(\theta_{R,0}, \phi_{R,0})$ is offset from the roof-mounted V2X antenna $(\theta_{C,0}, \phi_{C,0})$ by $\Delta\theta \in [1^\circ, 3^\circ]$.
+
+\subsection{3D A2G Radar Echo, Ego-Doppler, \& Downlink Channel}
+In Model~1, the UAV operates at altitude $z_{\mathrm{uav}}$ with 3D UPA steering $\mathbf{a}(\theta, \phi)$. Wind-induced UAV translation $\mathbf{v}_{\mathrm{uav}}[n]$ and attitude jitter $(\delta\theta_{\mathrm{uav}}[n], \delta\phi_{\mathrm{uav}}[n])$ inject an ego-Doppler shift $\Delta\nu_{\mathrm{uav}} = \mathbf{v}_{\mathrm{uav}}^T \mathbf{u}(\theta, \phi)/\lambda_c$ into \emph{all} paths (causing even static $\mathcal{S}_{\mathrm{radar-only}}$ clutter to exhibit non-zero Doppler) and compound the pointing offset ($\theta_{C,0}^{\mathrm{eff}} = \theta_{R,0} + \Delta\theta + \delta\theta_{\mathrm{uav}}[n]$).
+
+The received monostatic radar echo at the UAV sensing array is:
+\begin{equation}
+\begin{aligned}
+    \mathbf{Y}_R^{\mathrm{mono}}[m, n] &= \mathbf{H}_R^{\mathrm{mono}}[m, n]\mathcal{P}_{\mathrm{NL}}(\mathbf{X}[m, n]) \\
+    &\ + \mathbf{H}_{\mathrm{SI}}[m]\mathbf{X}[m, n] + \mathbf{Z}_{\mathrm{clut}}[m, n] + \mathbf{N}_R[m, n],
+\end{aligned}
+\label{eq:radar_rx_mono}
+\end{equation}
+with $\mathbf{N}_R[m,n] \sim \mathcal{CN}(\mathbf{0}, \sigma_R^2\mathbf{I}_{N_r})$ and round-trip radar channel:
+\begin{equation}
+\begin{aligned}
+    &\mathbf{H}_R^{\mathrm{mono}}[m, n] = \!\!\sum_{p \in \mathcal{S}_{\mathrm{shared}} \cup \mathcal{S}_{\mathrm{radar-only}}}\!\! \alpha_p e^{j 2\pi n T_{\mathrm{sym}} (\nu_{R, p} + 2\Delta\nu_{\mathrm{uav}, p})} \\
+    &\qquad \times e^{-j 2\pi m \Delta f \tau_{R, p}} \mathbf{b}(\theta_{R, p}, \phi_{R, p}) \mathbf{a}^T(\theta_{R, p}, \phi_{R, p}),
+\end{aligned}
+\label{eq:radar_chan_mono}
+\end{equation}
+where $|\alpha_p|^2 \propto \sigma_{\mathrm{RCS}, p}/r_p^4$, $\tau_{R, p} = 2r_p/c$, and $\nu_{R, p} = 2v_{r,p}/\lambda_c$. The one-way downlink communication channel $\mathbf{h}_C^H[m, n] \in \mathbb{C}^{1 \times N_t}$ is:
+\begin{equation}
+\begin{aligned}
+    &\mathbf{h}_C^H[m, n] = \beta_0 e^{j 2\pi (n T_{\mathrm{sym}} \nu_{C, 0}^{\mathrm{A2G}} - m \Delta f \tau_{C, 0})} \mathbf{a}^H(\theta_{C, 0}^{\mathrm{eff}}, \phi_{C, 0}^{\mathrm{eff}}) \\
+    &\quad + \sum_{l \in \mathcal{S}_{\mathrm{shared}}} \beta_l e^{j 2\pi (n T_{\mathrm{sym}} \nu_{C, l}^{\mathrm{A2G}} - m \Delta f \tau_{C, l})} \mathbf{a}^H(\theta_{C, l}, \phi_{C, l}) \\
+    &\quad + \sum_{q \in \mathcal{S}_{\mathrm{comm-only}}} \tilde{\beta}_q e^{j 2\pi (n T_{\mathrm{sym}} \tilde{\nu}_q^{\mathrm{A2G}} - m \Delta f \tilde{\tau}_q)} \mathbf{a}^H(\tilde{\theta}_q, \tilde{\phi}_q),
+\end{aligned}
+\label{eq:comm_chan_mono}
+\end{equation}
+where $\tau_{C,0} = \frac{1}{2}\tau_{R,0}$ and $\nu_{C,0}^{\mathrm{A2G}} = \frac{1}{2}\nu_{R,0} + \Delta\nu_{\mathrm{uav},0}$. The received UE symbol is $y_C[m, n] = \mathbf{h}_C^H[m, n]\mathbf{X}[m, n] + n_C[m, n]$, $n_C \sim \mathcal{CN}(0, \sigma_C^2)$.
+
+% ============================================================
+\section{Model 2: Bistatic Terrestrial BS + Aerial UAV Channel}
+% ============================================================
+In Model~2, the terrestrial DFRC gNB transmits $\mathbf{X}[m,n]$ to serve the vehicular UE over the downlink channel $\mathbf{h}_C^H[m,n]$ (with $N_t = 64$ and $\mathbf{v}_{\mathrm{uav}} = \mathbf{0}$ in~\eqref{eq:comm_chan_mono}), while the aerial UAV acts as a dedicated \emph{bistatic sensing receiver} ($N_r^{\mathrm{uav}}$ antennas). Separating Tx and Rx introduces four fundamental structural changes:
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Ellipsoidal Bistatic Delay \& Coupled Doppler:} For path $p$ (UE or scatterer), the bistatic delay $\tau_{\mathrm{bi}, p} = (r_{\mathrm{BS}, p} + r_{\mathrm{UAV}, p})/c$ defines an ellipsoid, and the bistatic Doppler combines target and UAV velocities along two distinct unit vectors:
+    \begin{equation}
+        \nu_{\mathrm{bi}, p} = \frac{1}{\lambda_c}\Big(\mathbf{v}_p^T \mathbf{u}_{\mathrm{BS}, p} + (\mathbf{v}_p - \mathbf{v}_{\mathrm{UAV}})^T \mathbf{u}_{\mathrm{UAV}, p}\Big).
+    \end{equation}
+    \item \textbf{Clock/CFO Asynchronism \& Direct LoS Sync Reference:} Separate local oscillators at the BS and UAV introduce a time-varying timing offset $\delta\tau(t)$ and carrier frequency offset $\delta f_{\mathrm{CFO}}(t)$. The received signal at the UAV is:
+    \begin{align}
+        \mathbf{Y}_R^{\mathrm{bi}}[m, n] &= e^{j 2\pi (n T_{\mathrm{sym}} \delta f_{\mathrm{CFO}} - m \Delta f \delta\tau)} \big(\mathbf{H}_{\mathrm{LoS}}^{\mathrm{BS}\to\mathrm{UAV}}[m, n] \nonumber \\
+        &\quad + \mathbf{H}_R^{\mathrm{bi}}[m, n]\big)\mathcal{P}_{\mathrm{NL}}(\mathbf{X}[m, n]) \nonumber \\
+        &\quad + \mathbf{Z}_{\mathrm{clut}}[m, n] + \mathbf{N}_R[m, n],
+        \label{eq:radar_rx_bi}
+    \end{align}
+    where $\mathbf{H}_{\mathrm{LoS}}^{\mathrm{BS}\to\mathrm{UAV}}$ is the direct BS-to-UAV LoS link (serving as a known geometric reference to estimate and cancel $\delta\tau, \delta f_{\mathrm{CFO}}$), and UAV FD-SI $\mathbf{H}_{\mathrm{SI}}$ is completely eliminated.
+    \item \textbf{Bistatic Observability of $\mathcal{S}_{\mathrm{comm-only}}$:} Unlike monostatic sensing, forward specular reflections from smooth glass/asphalt in $\mathcal{S}_{\mathrm{comm-only}}$ can reach the elevated UAV receiver, partially bridging the ``Seeing vs.\ Believing'' gap, while the bistatic extended-target centroid offset $\Delta\theta_{\mathrm{bi}}(t)$ depends on the BS--UE--UAV bisector angle.
+    \item \textbf{Sensing/CSI Feedback Link:} The UAV feeds back its estimated/predicted target state or CSI parameters to the terrestrial BS over a rate-limited A2G control link to enable proactive downlink beamforming.
+\end{enumerate}
+
+% ============================================================
+\section{Optional Regime Extensions}
+% ============================================================
+Both models support two drop-in regime extensions for targeted ablation studies:
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Near-Field ELAA ($d < 2D^2/\lambda$):} Increasing $N_t$ to $128$--$256$ elements replaces far-field steering with spherical-wavefront steering $\mathbf{a}(r, \theta, \phi)$, enabling 3D beamfocusing and single-snapshot transverse velocity sensing.
+    \item \textbf{High-Mobility OTFS:} Replacing the OFDM grid with 2D Delay-Doppler $(\tau, \nu)$ OTFS modulation prevents inter-carrier interference (ICI) when vehicular/aerial Doppler exceeds $30\,\mathrm{kHz}$.
+\end{enumerate}
+
+\end{document}
